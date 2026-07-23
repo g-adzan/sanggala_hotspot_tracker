@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantauan Titik Api Sanggala</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#14191E; --ink2:#4C565F; --ink3:#7F8992;
+    --paper:#FFF; --card:#FFF; --rule:#E2E3DD;
+    --api:#D64500; --aman:#1F6A6F; --siaga:#C77B00;
+    --band:#98A4AB;
+    --sans:"Open Sans","Helvetica Neue",Arial,sans-serif;
+    --cond:"Open Sans","Helvetica Neue",Arial,sans-serif;
+    --mono:"Open Sans","Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-variant-numeric:tabular-nums;
+    font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:940px;margin:0 auto;padding:28px 20px 64px}
+
+  .top{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;justify-content:space-between}
+  h1{font-family:var(--cond);font-weight:700;font-size:clamp(24px,4.6vw,33px);
+    letter-spacing:-.022em;margin:0;line-height:1.1}
+  .stamp{font-family:var(--mono);font-size:11px;color:var(--ink3);letter-spacing:.05em}
+  .lingkup{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--ink3);margin-top:7px}
+
+  .status{margin:18px 0 26px}
+  .status .tag{font-family:var(--mono);font-size:11px;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--aman);display:block;margin-bottom:5px}
+  .status.siaga .tag{color:var(--siaga)} .status.awas .tag{color:var(--api)}
+  .status p{margin:0;font-size:16px;max-width:62ch}
+  .status .extra{color:var(--ink2);font-size:14px;margin-top:5px}
+
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    border-top:1.5px solid var(--ink);border-bottom:1px solid var(--rule);margin-bottom:26px}
+  .kpi div{padding:13px 16px 14px;border-right:1px solid var(--rule)}
+  .kpi div:last-child{border-right:0}
+  .kpi .k{font-family:var(--mono);font-size:10px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--ink3);display:block;margin-bottom:4px}
+  .kpi .v{font-family:var(--cond);font-size:27px;font-weight:700;line-height:1;letter-spacing:-.02em}
+  .kpi .s{font-family:var(--mono);font-size:11px;color:var(--ink3);margin-left:4px}
+  .kpi .v.hot{color:var(--api)}
+
+  h2{font-family:var(--cond);font-size:18px;font-weight:700;margin:0 0 3px;letter-spacing:-.015em}
+  .sub{color:var(--ink2);font-size:13.5px;margin:0 0 12px;max-width:62ch}
+
+  .panel{border:1px solid var(--rule);padding:16px 14px 8px}
+  svg{display:block;width:100%;height:auto;overflow:visible}
+  .ax{font-family:var(--mono);font-size:10px;font-variant-numeric:tabular-nums;fill:var(--ink3);letter-spacing:.05em}
+  .grid{stroke:var(--rule);stroke-width:1}
+  .zero{stroke:var(--ink);stroke-width:1.2}
+  .pita{fill:var(--band);opacity:.2}
+  .tengah{stroke:var(--ink2);stroke-width:1.5;fill:none;stroke-dasharray:5 3.5}
+  .kini{stroke:var(--api);stroke-width:2.8;fill:none;stroke-linejoin:round;stroke-linecap:round}
+  .titik{fill:var(--api)}
+  .lab{font-family:var(--cond);font-size:12.5px;font-weight:700}
+  .garisBantu{stroke:var(--ink);stroke-width:1;opacity:.3}
+  .kotak{fill:var(--card);stroke:var(--rule);stroke-width:1}
+  .ket{font-family:var(--sans);font-size:11.5px;fill:var(--ink)}
+  .ketJudul{font-family:var(--sans);font-size:11.5px;font-weight:700;fill:var(--ink)}
+  .sentuh{fill:transparent;cursor:crosshair}
+
+  .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-family:var(--mono);
+    font-size:11px;color:var(--ink2);padding:10px 2px 4px}
+  .legend i{display:inline-block;width:20px;height:0;vertical-align:middle;margin-right:6px}
+  .l1{border-top:2.8px solid var(--api)} .l2{border-top:1.5px dashed var(--ink2)}
+  .l3{height:9px;background:var(--band);opacity:.2;border:0}
+
+  .catatan{margin-top:34px;border-top:1.5px solid var(--ink);padding-top:18px;
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px 30px}
+  .catatan p{margin:0;font-size:13px;line-height:1.6;color:var(--ink2)}
+  .catatan b{color:var(--ink);font-weight:500}
+
+  .galat{font-size:13.5px;color:var(--ink2);margin:0 0 18px;max-width:62ch;display:none}
+  .galat.on{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <h1>Pantauan Titik Api</h1>
+    <span class="stamp" id="stamp">memuat data…</span>
+  </div>
+  <div class="lingkup">Cakupan: Blok 1 dan Blok 2</div>
+
+  <div class="galat" id="galat"></div>
+
+  <div class="status" id="status">
+    <span class="tag" id="statusTag">...</span>
+    <p id="statusMsg">Sedang memuat data dari spreadsheet.</p>
+    <p class="extra" id="statusExtra"></p>
+  </div>
+
+  <div class="kpi">
+    <div><span class="k">Tahun ini</span><span class="v" id="kTahun">...</span><span class="s">deteksi</span></div>
+    <div><span class="k">30 hari terakhir</span><span class="v" id="k30">...</span><span class="s">deteksi</span></div>
+    <div><span class="k">7 hari terakhir</span><span class="v hot" id="k7">...</span><span class="s">deteksi</span></div>
+    <div><span class="k" id="labNormal">Biasanya</span><span class="v" id="kNormal">...</span><span class="s">pada tanggal ini</span></div>
+  </div>
+
+  <h2>Akumulasi titik api sepanjang tahun</h2>
+  <p class="sub" id="subGrafik">Garis oranye adalah tahun ini. Garis putus-putus adalah nilai
+     tengah tahun-tahun pembanding, dan area abu-abu adalah kisaran wajarnya.</p>
+  <div class="panel">
+    <svg id="grafik" viewBox="0 0 920 400" role="img" aria-label="Grafik akumulasi titik api tahun berjalan dibanding tiga tahun sebelumnya."></svg>
+    <div class="legend">
+      <span><i class="l1"></i>Tahun ini</span>
+      <span><i class="l2"></i><span id="labTengah">Nilai tengah</span></span>
+      <span><i class="l3"></i>Kisaran wajar</span>
+      <span style="color:#7F8992">Arahkan kursor ke grafik untuk melihat angka per tanggal</span>
+    </div>
+  </div>
+
+  <div class="catatan">
+    <p><b>Angka ini menghitung deteksi satelit, bukan jumlah kebakaran.</b>
+       Satu kebakaran bisa terlihat lebih dari sekali kalau dilewati dua satelit pada hari yang sama.</p>
+    <p><b>Musim kebakaran di sini biasanya Juli&ndash;Agustus.</b>
+       Angka sebelum Agustus belum menggambarkan keseluruhan tahun, jadi bacalah sebagai tanda awal.</p>
+    <p><b>Setiap deteksi tetap perlu dicek lapangan.</b> Satelit bisa keliru menandai lahan
+       terbuka yang panas, dan bisa melewatkan api kecil di bawah tajuk.</p>
+    <p><b>Sumber:</b> deteksi VIIRS (Suomi-NPP dan NOAA-20) di dalam batas proyek, disimpan pada
+       spreadsheet Data Storage &ndash; Fire Event. Halaman ini membaca ulang data setiap kali dibuka.</p>
+  </div>
+</div>
+
+<script>
+/* ====================================================================
+   ISI ALAMAT CSV DI BAWAH INI.
+   Publikasikan HANYA tab berisi kolom aman (tanpa kolom Owner):
+   File > Bagikan > Publikasikan ke web > pilih tab > format CSV.
+   Kalau dibiarkan kosong, halaman memakai data cadangan yang tertanam.
+   ==================================================================== */
+const SUMBER_CSV = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQTbJg8ZlumI6gCGSj0ayEiKYeskiVmxtBR81PSjACW-hmAMJFycXtcen-TZ2bJCp23C9g69aMCdXor/pub?gid=380522173&single=true&output=csv";
+
+/* Blok yang dihitung. Baris dengan Blok lain atau kosong akan diabaikan. */
+const BLOK_DIPAKAI = ["blok 1","blok 2"];
+
+/* Jumlah tahun pembanding, dihitung mundur dari tahun berjalan.
+   Nilai 3 berarti tahun 2026 dibandingkan dengan 2023, 2024, dan 2025. */
+const JUMLAH_TAHUN_DASAR = 3;
+
+const BULAN=["JAN","FEB","MAR","APR","MEI","JUN","JUL","AGU","SEP","OKT","NOV","DES"];
+const AWAL=[1,32,60,91,121,152,182,213,244,274,305,335];
+const CADANGAN=`Tanggal,Jam,satellite,Blok,Ket
+2023-05-18,12:41:00 PM,N20,Blok 1,Titik Api
+2023-05-31,1:38:00 PM,N20,Blok 1,Titik Api
+2023-06-18,1:00:00 PM,N20,Blok 1,Titik Api
+2023-06-18,1:51:00 PM,N,Blok 1,Titik Api
+2023-07-14,12:23:00 PM,N,Blok 1,Titik Api
+2023-07-15,12:54:00 PM,N20,Blok 1,Titik Api
+2023-07-15,12:54:00 PM,N20,Blok 1,Titik Api
+2023-07-16,1:26:00 PM,N,Blok 1,Titik Api
+2023-07-16,1:26:00 PM,N,Blok 1,Titik Api
+2023-07-17,1:57:00 PM,N20,Blok 1,Titik Api
+2023-07-17,1:57:00 PM,N20,Blok 1,Titik Api
+2023-07-17,1:57:00 PM,N20,Blok 1,Titik Api
+2023-07-17,1:57:00 PM,N20,Blok 1,Titik Api
+2023-07-17,12:16:00 PM,N20,Blok 1,Titik Api
+2023-07-17,1:07:00 PM,N,Blok 1,Titik Api
+2023-07-17,1:07:00 PM,N,Blok 1,Titik Api
+2023-07-17,12:16:00 PM,N20,Blok 1,Titik Api
+2023-07-17,1:07:00 PM,N,Blok 1,Titik Api
+2023-07-18,1:38:00 PM,N20,Blok 1,Titik Api
+2023-07-18,1:38:00 PM,N20,Blok 1,Titik Api
+2023-07-18,1:38:00 PM,N20,Blok 1,Titik Api
+2023-07-18,1:38:00 PM,N20,Blok 1,Titik Api
+2023-07-18,12:48:00 PM,N,Blok 1,Titik Api
+2023-07-18,1:38:00 PM,N20,Blok 1,Titik Api
+2023-07-18,1:38:00 PM,N20,Blok 1,Titik Api
+2023-07-18,12:48:00 PM,N,Blok 1,Titik Api
+2023-07-18,1:38:00 PM,N20,Blok 1,Titik Api
+2023-07-19,12:29:00 PM,N,Blok 2,Titik Api
+2023-07-19,12:29:00 PM,N,Blok 1,Titik Api
+2023-07-19,12:29:00 PM,N,Blok 1,Titik Api
+2023-07-19,12:29:00 PM,N,Blok 1,Titik Api
+2023-07-19,12:29:00 PM,N,Blok 1,Titik Api
+2023-07-19,12:29:00 PM,N,Blok 1,Titik Api
+2023-07-23,12:54:00 PM,N,Blok 1,Titik Api
+2023-07-24,1:25:00 PM,N20,Blok 1,Titik Api
+2023-07-24,1:25:00 PM,N20,Blok 1,Titik Api
+2023-07-25,1:07:00 PM,N20,Blok 1,Titik Api
+2023-07-27,12:29:00 PM,N20,Blok 1,Titik Api
+2023-07-27,12:29:00 PM,N20,Blok 1,Titik Api
+2023-07-27,12:29:00 PM,N20,Blok 1,Titik Api
+2023-07-27,12:29:00 PM,N20,Blok 1,Titik Api
+2023-07-27,12:29:00 PM,N20,Blok 1,Titik Api
+2023-07-27,12:29:00 PM,N20,Blok 1,Titik Api
+2023-07-28,1:51:00 PM,N20,Blok 1,Titik Api
+2023-07-28,1:51:00 PM,N20,Blok 1,Titik Api
+2023-07-28,1:51:00 PM,N20,Blok 1,Titik Api
+2023-07-28,1:51:00 PM,N20,Blok 1,Titik Api
+2023-07-28,1:51:00 PM,N20,Blok 1,Titik Api
+2023-07-28,1:51:00 PM,N20,Blok 1,Titik Api
+2023-07-28,1:51:00 PM,N20,Blok 1,Titik Api
+2023-07-28,1:01:00 PM,N,Blok 1,Titik Api
+2023-07-28,1:51:00 PM,N20,Blok 1,Titik Api
+2023-07-29,12:42:00 PM,N,Blok 1,Titik Api
+2023-07-29,1:32:00 PM,N20,Blok 1,Titik Api
+2023-07-29,1:32:00 PM,N20,Blok 1,Titik Api
+2023-07-29,1:32:00 PM,N20,Blok 1,Titik Api
+2023-07-29,1:32:00 PM,N20,Blok 1,Titik Api
+2023-07-29,1:32:00 PM,N20,Blok 1,Titik Api
+2023-07-29,12:42:00 PM,N,Blok 1,Titik Api
+2023-07-29,12:42:00 PM,N,Blok 1,Titik Api
+2023-07-29,12:42:00 PM,N,Blok 1,Titik Api
+2023-07-29,12:42:00 PM,N,Blok 1,Titik Api
+2023-07-29,12:42:00 PM,N,Blok 1,Titik Api
+2023-07-29,12:42:00 PM,N,Blok 1,Titik Api
+2023-07-29,12:42:00 PM,N,Blok 1,Titik Api
+2023-07-29,12:42:00 PM,N,Blok 2,Titik Api
+2023-07-29,12:42:00 PM,N,Blok 2,Titik Api
+2023-07-31,1:45:00 PM,N,Blok 2,Titik Api
+2023-08-01,1:26:00 PM,N,Blok 1,Titik Api
+2023-08-01,1:26:00 PM,N,Blok 1,Titik Api
+2023-08-01,1:26:00 PM,N,Blok 1,Titik Api
+2023-08-05,1:00:00 PM,N20,Blok 1,Titik Api
+2023-08-05,1:00:00 PM,N20,Blok 1,Titik Api
+2023-08-07,1:13:00 PM,N,Blok 1,Titik Api
+2023-08-07,1:13:00 PM,N,Blok 1,Titik Api
+2023-08-07,1:13:00 PM,N,Blok 1,Titik Api
+2023-08-07,1:13:00 PM,N,Blok 1,Titik Api
+2023-08-07,1:13:00 PM,N,Blok 1,Titik Api
+2023-08-10,1:07:00 PM,N20,Blok 1,Titik Api
+2023-08-10,1:07:00 PM,N20,Blok 1,Titik Api
+2023-08-12,12:29:00 PM,N20,Blok 1,Titik Api
+2023-08-12,12:29:00 PM,N20,Blok 1,Titik Api
+2023-08-13,1:01:00 PM,N,Blok 1,Titik Api
+2023-08-13,1:01:00 PM,N,Blok 1,Titik Api
+2023-08-14,12:42:00 PM,N,Blok 2,Titik Api
+2023-08-17,12:35:00 PM,N20,Blok 1,Titik Api
+2023-08-31,12:23:00 PM,N,Blok 1,Titik Api
+2023-08-31,1:13:00 PM,N20,Blok 1,Titik Api
+2023-10-02,12:22:00 PM,N,Blok 1,Titik Api
+2023-10-02,12:22:00 PM,N,Blok 1,Titik Api
+2023-10-02,1:12:00 PM,N20,Blok 1,Titik Api
+2023-11-14,1:06:00 PM,N20,Blok 1,Titik Api
+2024-05-07,1:01:00 PM,N20,Blok 1,Titik Api
+2024-07-10,12:59:00 PM,N20,Blok 1,Titik Api
+2024-07-14,1:24:00 PM,N20,Blok 1,Titik Api
+2024-07-15,1:05:00 PM,N20,Blok 1,Titik Api
+2024-07-15,1:05:00 PM,N20,Blok 1,Titik Api
+2024-07-16,12:46:00 PM,N20,Blok 1,Titik Api
+2024-07-16,12:46:00 PM,N20,Blok 1,Titik Api
+2024-07-20,1:11:00 PM,N20,Blok 1,Titik Api
+2024-07-20,1:11:00 PM,N20,Blok 1,Titik Api
+2024-07-20,1:11:00 PM,N20,Blok 1,Titik Api
+2024-07-20,1:11:00 PM,N20,Blok 1,Titik Api
+2024-07-20,12:47:00 PM,N,Blok 1,Titik Api
+2024-07-20,12:47:00 PM,N,Blok 1,Titik Api
+2024-07-20,1:11:00 PM,N20,Blok 1,Titik Api
+2024-07-24,1:36:00 PM,N20,Blok 1,Titik Api
+2024-07-24,1:36:00 PM,N20,Blok 1,Titik Api
+2024-07-24,1:36:00 PM,N20,Blok 1,Titik Api
+2024-07-24,1:36:00 PM,N20,Blok 1,Titik Api
+2024-07-24,1:36:00 PM,N20,Blok 1,Titik Api
+2024-07-24,1:36:00 PM,N20,Blok 1,Titik Api
+2024-07-24,1:36:00 PM,N20,Blok 1,Titik Api
+2024-07-24,1:36:00 PM,N20,Blok 1,Titik Api
+2024-07-25,1:18:00 PM,N20,Blok 1,Titik Api
+2024-07-25,1:18:00 PM,N20,Blok 1,Titik Api
+2024-07-25,1:18:00 PM,N20,Blok 1,Titik Api
+2024-07-26,12:59:00 PM,N20,Blok 1,Titik Api
+2024-07-26,12:59:00 PM,N20,Blok 1,Titik Api
+2024-07-26,12:59:00 PM,N20,Blok 1,Titik Api
+2024-07-27,12:40:00 PM,N20,Blok 2,Titik Api
+2024-07-27,12:40:00 PM,N20,Blok 1,Titik Api
+2024-07-28,12:21:00 PM,N20,Blok 1,Titik Api
+2024-07-28,12:21:00 PM,N20,Blok 1,Titik Api
+2024-07-28,12:21:00 PM,N20,Blok 1,Titik Api
+2024-07-28,12:21:00 PM,N20,Blok 1,Titik Api
+2024-07-28,12:21:00 PM,N20,Blok 1,Titik Api
+2024-07-28,12:21:00 PM,N20,Blok 1,Titik Api
+2024-07-28,12:21:00 PM,N20,Blok 1,Titik Api
+2024-07-29,1:43:00 PM,N20,Blok 1,Titik Api
+2024-07-29,1:43:00 PM,N20,Blok 1,Titik Api
+2024-07-31,1:05:00 PM,N20,Blok 1,Titik Api
+2024-07-31,1:05:00 PM,N20,Blok 1,Titik Api
+2024-07-31,1:05:00 PM,N20,Blok 1,Titik Api
+2024-07-31,1:05:00 PM,N20,Blok 1,Titik Api
+2024-07-31,1:05:00 PM,N20,Blok 1,Titik Api
+2024-07-31,1:05:00 PM,N20,Blok 2,Titik Api
+2024-07-31,1:05:00 PM,N20,Blok 2,Titik Api
+2024-07-31,12:41:00 PM,N,Blok 1,Titik Api
+2024-07-31,12:41:00 PM,N,Blok 1,Titik Api
+2024-07-31,1:05:00 PM,N20,Blok 2,Titik Api
+2024-07-31,12:41:00 PM,N,Blok 1,Titik Api
+2024-07-31,12:41:00 PM,N,Blok 1,Titik Api
+2024-07-31,12:41:00 PM,N,Blok 2,Titik Api
+2024-07-31,12:41:00 PM,N,Blok 1,Titik Api
+2024-07-31,12:41:00 PM,N,Blok 1,Titik Api
+2024-07-31,12:41:00 PM,N,Blok 2,Titik Api
+2024-07-31,12:41:00 PM,N,Blok 1,Titik Api
+2024-07-31,12:41:00 PM,N,Blok 1,Titik Api
+2024-07-31,12:41:00 PM,N,Blok 1,Titik Api
+2024-08-01,12:22:00 PM,N,Blok 1,Titik Api
+2024-08-01,12:46:00 PM,N20,Blok 1,Titik Api
+2024-08-01,12:46:00 PM,N20,Blok 1,Titik Api
+2024-08-04,1:06:00 PM,N,Blok 1,Titik Api
+2024-08-05,1:11:00 PM,N20,Blok 2,Titik Api
+2024-08-05,1:11:00 PM,N20,Blok 1,Titik Api
+2024-08-05,1:11:00 PM,N20,Blok 2,Titik Api
+2024-08-05,1:11:00 PM,N20,Blok 2,Titik Api
+2024-08-05,1:11:00 PM,N20,Blok 1,Titik Api
+2024-08-05,1:11:00 PM,N20,Blok 2,Titik Api
+2024-08-05,12:47:00 PM,N,Blok 1,Titik Api
+2024-08-05,12:47:00 PM,N,Blok 1,Titik Api
+2024-08-05,12:47:00 PM,N,Blok 2,Titik Api
+2024-08-05,1:11:00 PM,N20,Blok 2,Titik Api
+2024-08-06,12:52:00 PM,N20,Blok 1,Titik Api
+2024-08-06,12:28:00 PM,N,Blok 1,Titik Api
+2024-08-06,12:52:00 PM,N20,Blok 1,Titik Api
+2024-08-06,12:28:00 PM,N,Blok 1,Titik Api
+2024-08-06,12:28:00 PM,N,Blok 1,Titik Api
+2024-08-06,12:28:00 PM,N,Blok 1,Titik Api
+2024-08-06,12:28:00 PM,N,Blok 1,Titik Api
+2024-08-06,12:28:00 PM,N,Blok 1,Titik Api
+2024-08-09,1:12:00 PM,N,Blok 2,Titik Api
+2024-08-09,1:12:00 PM,N,Blok 1,Titik Api
+2024-08-09,1:12:00 PM,N,Blok 1,Titik Api
+2024-08-09,1:12:00 PM,N,Blok 1,Titik Api
+2024-08-09,1:36:00 PM,N20,Blok 1,Titik Api
+2024-08-09,1:36:00 PM,N20,Blok 1,Titik Api
+2024-08-10,1:18:00 PM,N20,Blok 1,Titik Api
+2024-08-10,1:18:00 PM,N20,Blok 1,Titik Api
+2024-08-10,12:54:00 PM,N,Blok 1,Titik Api
+2024-08-10,12:53:00 PM,N,Blok 1,Titik Api
+2024-08-10,12:53:00 PM,N,Blok 2,Titik Api
+2024-09-01,1:05:00 PM,N20,Blok 2,Titik Api
+2024-09-03,12:27:00 PM,N20,Blok 1,Titik Api
+2024-09-03,1:44:00 PM,N,Blok 1,Titik Api
+2024-09-06,1:11:00 PM,N20,Blok 1,Titik Api
+2024-09-06,1:11:00 PM,N20,Blok 1,Titik Api
+2024-09-06,1:11:00 PM,N20,Blok 1,Titik Api
+2024-09-06,1:11:00 PM,N20,Blok 1,Titik Api
+2024-09-06,1:11:00 PM,N20,Blok 2,Titik Api
+2024-09-06,1:11:00 PM,N20,Blok 1,Titik Api
+2024-09-06,1:11:00 PM,N20,Blok 1,Titik Api
+2024-09-06,12:47:00 PM,N,Blok 1,Titik Api
+2024-09-06,12:47:00 PM,N,Blok 1,Titik Api
+2024-09-06,12:47:00 PM,N,Blok 1,Titik Api
+2024-09-06,12:47:00 PM,N,Blok 1,Titik Api
+2024-09-06,12:47:00 PM,N,Blok 1,Titik Api
+2024-09-06,12:47:00 PM,N,Blok 1,Titik Api
+2024-09-06,1:11:00 PM,N20,Blok 1,Titik Api
+2024-09-07,12:28:00 PM,N,Blok 1,Titik Api
+2024-09-07,12:52:00 PM,N20,Blok 1,Titik Api
+2024-09-15,1:42:00 PM,N20,Blok 2,Titik Api
+2024-09-17,1:04:00 PM,N20,Blok 1,Titik Api
+2024-09-24,12:32:00 PM,N20,Blok 1,Titik Api
+2024-09-24,1:49:00 PM,N,Blok 1,Titik Api
+2024-10-23,1:05:00 PM,N,Blok 1,Titik Api
+2025-07-02,1:05:00 PM,N20,Blok 1,Titik Api
+2025-07-02,1:05:00 PM,N20,Blok 1,Titik Api
+2025-07-16,1:20:00 PM,N,Blok 1,Titik Api
+2025-07-16,1:20:00 PM,N,Blok 1,Titik Api
+2025-07-17,1:01:00 PM,N,Blok 1,Titik Api
+2025-07-17,1:22:00 PM,N20,Blok 1,Titik Api
+2025-07-17,1:22:00 PM,N20,Blok 1,Titik Api
+2025-07-17,1:22:00 PM,N20,Blok 1,Titik Api
+2025-07-17,1:22:00 PM,N20,Blok 1,Titik Api
+2025-07-19,12:46:00 PM,N20,Blok 1,Titik Api
+2025-07-20,12:27:00 PM,N20,Blok 1,Titik Api
+2025-07-20,12:27:00 PM,N20,Blok 1,Titik Api
+2025-07-20,12:27:00 PM,N20,Blok 1,Titik Api
+2025-07-21,12:10:00 PM,N20,Blok 1,Titik Api
+2025-07-21,12:10:00 PM,N20,Blok 1,Titik Api
+2025-07-21,12:10:00 PM,N20,Blok 1,Titik Api
+2025-07-21,12:10:00 PM,N20,Blok 1,Titik Api
+2025-07-21,1:25:00 PM,N,Blok 1,Titik Api
+2025-07-21,1:25:00 PM,N,Blok 1,Titik Api
+2025-07-22,1:08:00 PM,N,Blok 1,Titik Api
+2025-07-23,1:12:00 PM,N20,Blok 1,Titik Api
+2025-07-23,1:12:00 PM,N20,Blok 1,Titik Api
+2025-07-23,1:12:00 PM,N20,Blok 1,Titik Api
+2025-07-23,1:12:00 PM,N20,Blok 1,Titik Api
+2025-07-23,12:50:00 PM,N,Blok 1,Titik Api
+2025-07-23,1:12:00 PM,N20,Blok 1,Titik Api
+2025-07-23,1:12:00 PM,N20,Blok 1,Titik Api
+2025-07-23,1:12:00 PM,N20,Blok 1,Titik Api
+2025-07-25,12:33:00 PM,N20,Blok 1,Titik Api
+2025-07-25,12:33:00 PM,N20,Blok 1,Titik Api
+2025-07-25,12:33:00 PM,N20,Blok 1,Titik Api
+2025-07-25,1:52:00 PM,N,Blok 1,Titik Api
+2025-07-26,1:33:00 PM,N,Blok 1,Titik Api
+2025-07-26,12:16:00 PM,N20,Blok 1,Titik Api
+2025-07-26,12:16:00 PM,N20,Blok 1,Titik Api
+2025-07-26,1:33:00 PM,N,Blok 1,Titik Api
+2025-07-26,1:33:00 PM,N,Blok 1,Titik Api
+2025-07-26,1:33:00 PM,N,Blok 1,Titik Api
+2025-07-27,1:14:00 PM,N,Blok 1,Titik Api
+2025-07-27,1:37:00 PM,N20,Blok 1,Titik Api
+2025-07-27,1:14:00 PM,N,Blok 1,Titik Api
+2025-07-27,1:14:00 PM,N,Blok 1,Titik Api
+2025-07-28,1:18:00 PM,N20,Blok 1,Titik Api
+2025-07-28,1:18:00 PM,N20,Blok 1,Titik Api
+2025-07-29,12:36:00 PM,N,Blok 2,Titik Api
+2025-07-29,12:36:00 PM,N,Blok 1,Titik Api
+2025-07-29,12:59:00 PM,N20,Blok 1,Titik Api
+2025-07-29,12:59:00 PM,N20,Blok 1,Titik Api
+2025-07-30,1:59:00 PM,N,Blok 1,Titik Api
+2025-07-30,1:59:00 PM,N,Blok 1,Titik Api
+2025-07-30,12:40:00 PM,N20,Blok 1,Titik Api
+2025-07-30,12:40:00 PM,N20,Blok 1,Titik Api
+2025-07-30,12:40:00 PM,N20,Blok 1,Titik Api
+2025-07-30,12:40:00 PM,N20,Blok 1,Titik Api
+2025-07-30,12:40:00 PM,N20,Blok 1,Titik Api
+2025-07-30,12:40:00 PM,N20,Blok 2,Titik Api
+2025-07-30,12:40:00 PM,N20,Blok 1,Titik Api
+2025-07-30,12:40:00 PM,N20,Blok 2,Titik Api
+2025-07-30,12:40:00 PM,N20,Blok 2,Titik Api
+2025-07-30,12:40:00 PM,N20,Blok 2,Titik Api
+2025-07-30,12:18:00 PM,N,Blok 1,Titik Api
+2025-07-30,12:40:00 PM,N20,Blok 1,Titik Api
+2025-07-31,1:40:00 PM,N,Blok 2,Titik Api
+2025-07-31,1:40:00 PM,N,Blok 2,Titik Api
+2025-08-01,1:44:00 PM,N20,Blok 2,Titik Api
+2025-08-01,1:44:00 PM,N20,Blok 2,Titik Api
+2025-08-01,1:20:00 PM,N,Blok 2,Titik Api
+2025-08-01,1:20:00 PM,N,Blok 2,Titik Api
+2025-08-01,1:20:00 PM,N,Blok 1,Titik Api
+2025-08-07,1:08:00 PM,N,Blok 1,Titik Api
+2025-08-07,1:29:00 PM,N20,Blok 1,Titik Api
+2025-08-07,1:29:00 PM,N20,Blok 1,Titik Api
+2025-08-07,1:29:00 PM,N20,Blok 1,Titik Api
+2025-08-07,1:08:00 PM,N,Blok 1,Titik Api
+2025-08-07,1:08:00 PM,N,Blok 1,Titik Api
+2025-08-07,1:08:00 PM,N,Blok 1,Titik Api
+2025-08-07,1:08:00 PM,N,Blok 1,Titik Api
+2025-08-07,1:08:00 PM,N,Blok 1,Titik Api
+2025-08-07,1:08:00 PM,N,Blok 1,Titik Api
+2025-08-07,1:08:00 PM,N,Blok 1,Titik Api
+2025-08-07,1:08:00 PM,N,Blok 2,Titik Api
+2025-08-07,1:08:00 PM,N,Blok 2,Titik Api
+2025-08-07,1:08:00 PM,N,Blok 2,Titik Api
+2025-08-07,1:08:00 PM,N,Blok 1,Titik Api
+2025-08-08,1:12:00 PM,N20,Blok 2,Titik Api
+2025-08-08,1:12:00 PM,N20,Blok 2,Titik Api
+2025-08-08,1:12:00 PM,N20,Blok 2,Titik Api
+2025-08-08,1:12:00 PM,N20,Blok 2,Titik Api
+2025-08-08,12:50:00 PM,N,Blok 2,Titik Api
+2025-08-08,12:50:00 PM,N,Blok 2,Titik Api
+2025-08-08,12:50:00 PM,N,Blok 2,Titik Api
+2025-08-08,12:50:00 PM,N,Blok 2,Titik Api
+2025-08-08,1:12:00 PM,N20,Blok 2,Titik Api
+2025-08-22,1:25:00 PM,N,Blok 1,Titik Api
+2025-08-24,1:12:00 PM,N20,Blok 1,Titik Api
+2025-08-24,1:12:00 PM,N20,Blok 1,Titik Api
+2025-08-27,1:33:00 PM,N,Blok 1,Titik Api
+2025-08-30,12:59:00 PM,N20,Blok 1,Titik Api
+2025-09-23,2:26:00 PM,Aqua,Blok 1,Titik Api
+2025-10-07,12:46:00 PM,N20,Blok 1,Titik Api
+2026-01-16,12:54:00 PM,N20,Blok 1,Titik Api
+2026-03-24,1:20:00 PM,N,Blok 1,Titik Api
+2026-05-28,1:01:00 PM,N,Blok 1,Titik Api
+2026-06-02,1:27:00 PM,N20,Blok 1,Titik Api
+2026-06-07,1:16:00 PM,N,Blok 1,Titik Api
+2026-06-24,1:16:00 PM,N20,Blok 1,Titik Api
+2026-06-25,12:57:00 PM,N20,Blok 1,Titik Api
+2026-07-11,12:57:00,N20,Blok 1,Titik Api
+2026-07-14,13:42:00,N20,Blok 1,Titik Api
+2026-07-15,13:25:00,N20,Blok 1,Titik Api
+2026-07-15,13:25:00,N20,Blok 1,Titik Api
+2026-07-15,13:25:00,N20,Blok 1,Titik Api
+2026-07-15,13:25:00,N20,Blok 1,Titik Api
+2026-07-18,12:25:00,N20,Blok 1,Titik Api
+2026-07-18,12:25:00,N20,Blok 1,Titik Api
+2026-07-18,13:48:00,N,Blok 1,Titik Api
+2026-07-19,13:31:00,N,Blok 1,Titik Api
+2026-07-19,13:31:00,N,Blok 1,Titik Api
+2026-07-19,13:31:00,N,Blok 1,Titik Api
+2026-07-19,13:31:00,N,Blok 1,Titik Api
+2026-07-19,13:48:00,N20,Blok 1,Titik Api
+2026-07-19,13:48:00,N20,Blok 1,Titik Api
+2026-07-22,,,,Batas
+`;
+
+/* ---------- pembaca CSV ---------- */
+function bacaCSV(teks){
+  const baris=[];let f=[],c="",q=false;
+  teks=teks.replace(/\r\n/g,"\n").replace(/\r/g,"\n");
+  for(let i=0;i<teks.length;i++){
+    const ch=teks[i];
+    if(q){ if(ch==='"'){ if(teks[i+1]==='"'){c+='"';i++;} else q=false; } else c+=ch; }
+    else if(ch==='"')q=true;
+    else if(ch===","){f.push(c);c="";}
+    else if(ch==="\n"){f.push(c);baris.push(f);f=[];c="";}
+    else c+=ch;
+  }
+  if(c!==""||f.length){f.push(c);baris.push(f);}
+  if(!baris.length)return[];
+  const h=baris[0].map(s=>s.trim());
+  return baris.slice(1).filter(r=>r.length>1).map(r=>{
+    const o={};h.forEach((k,i)=>o[k]=(r[i]||"").trim());return o;
+  });
+}
+
+const kumulatif=m=>{let t=0;const a=new Array(366).fill(0);
+  for(let d=1;d<=365;d++){t+=(m[d]||0);a[d]=t;}return a;};
+const persentil=(arr,p)=>{
+  const s=[...arr].sort((a,b)=>a-b),i=(s.length-1)*p/100,lo=Math.floor(i),hi=Math.ceil(i);
+  return lo===hi?s[lo]:s[lo]+(s[hi]-s[lo])*(i-lo);
+};
+const doyDari=s=>{
+  const [y,m,d]=s.split("-").map(Number);
+  return Math.floor((Date.UTC(y,m-1,d)-Date.UTC(y,0,1))/864e5)+1;
+};
+const tglID=s=>{const [y,m,d]=s.split("-").map(Number);
+  return d+" "+["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"][m-1]+" "+y;};
+
+/* ---------- olah ---------- */
+function olah(rows){
+  const sah=r=>/^\d{4}-\d{2}-\d{2}$/.test(r.Tanggal||"");
+  const dipakai=r=>BLOK_DIPAKAI.indexOf((r.Blok||"").trim().toLowerCase())>=0;
+  const api=rows.filter(r=>(r.Ket||"").toLowerCase()==="titik api"&&sah(r)&&dipakai(r));
+  if(!api.length)throw new Error("tidak ada baris Titik Api pada Blok 1 atau Blok 2");
+  api.sort((a,b)=>a.Tanggal<b.Tanggal?-1:1);
+  const dibuang=rows.filter(r=>(r.Ket||"").toLowerCase()==="titik api"&&sah(r)&&!dipakai(r)).length;
+  const tahunIni=Math.max(...api.map(r=>+r.Tanggal.slice(0,4)));
+  const akhir=api[api.length-1].Tanggal;
+
+  /* Batas dicap ulang setiap kali pipeline jalan, jadi dipakai sebagai penanda
+     kapan data terakhir disegarkan. Kalau tidak ada, pakai deteksi terakhir. */
+  const detakBaris=rows.filter(r=>(r.Ket||"").toLowerCase()==="batas"&&sah(r)).map(r=>r.Tanggal);
+  const detak=detakBaris.length?detakBaris.reduce((a,b)=>a>b?a:b):akhir;
+
+  /* Pemotongan mengikuti tanggal hari ini, bukan tanggal deteksi terakhir.
+     Memakai tanggal deteksi terakhir akan selalu memilih hari yang ada apinya,
+     sehingga tahun berjalan terlihat lebih tinggi dari seharusnya. */
+  const skrg=new Date();
+  const doyKini=Math.floor((Date.UTC(skrg.getFullYear(),skrg.getMonth(),skrg.getDate())
+                 -Date.UTC(skrg.getFullYear(),0,1))/864e5)+1;
+  const potong=skrg.getFullYear()===tahunIni?Math.min(doyKini,365):365;
+  const basi=Math.round((Date.parse(skrg.toISOString().slice(0,10))-Date.parse(detak))/864e5);
+
+  const harian={};
+  api.forEach(r=>{const y=+r.Tanggal.slice(0,4);(harian[y]=harian[y]||{});
+    const d=doyDari(r.Tanggal);harian[y][d]=(harian[y][d]||0)+1;});
+
+  const dasar=Object.keys(harian).map(Number).filter(y=>y<tahunIni)
+                .sort((a,b)=>b-a).slice(0,JUMLAH_TAHUN_DASAR).sort((a,b)=>a-b);
+  if(!dasar.length)throw new Error("tidak ada tahun pembanding pada data");
+  const labelDasar=dasar[0]+"\u2013"+dasar[dasar.length-1];
+  const kum={};[...dasar,tahunIni].forEach(y=>kum[y]=kumulatif(harian[y]||{}));
+
+  const tengah=[],bawah=[],atas=[];
+  for(let d=0;d<=365;d++){
+    const v=dasar.map(y=>kum[y][d]);
+    tengah[d]=persentil(v,50);bawah[d]=persentil(v,10);atas[d]=persentil(v,90);
+  }
+  const nilai=dasar.map(y=>kum[y][potong]);
+  const kini=kum[tahunIni][potong];
+  const p75=persentil(nilai,75),p90=persentil(nilai,90);
+
+  let tingkat="aman",tag="Normal",
+      pesan=`Jumlah titik api ${tahunIni} masih dalam kisaran biasa dibanding ${labelDasar}.`;
+  if(kini>p90){tingkat="awas";tag="Awas";
+    pesan=`Titik api ${tahunIni} melebihi hampir semua tahun sebelumnya pada tanggal yang sama.`;}
+  else if(kini>p75){tingkat="siaga";tag="Waspada";
+    pesan=`Titik api ${tahunIni} lebih banyak dari kebanyakan tahun sebelumnya pada tanggal yang sama.`;}
+
+  const dlm=n=>api.filter(r=>+r.Tanggal.slice(0,4)===tahunIni&&doyDari(r.Tanggal)>potong-n).length;
+
+  return{tahunIni,akhir,detak,basi,potong,kum,tengah,bawah,atas,kini,tag,tingkat,pesan,dasar,labelDasar,dibuang,
+    biasa:persentil(nilai,50),h30:dlm(30),h7:dlm(7)};
+}
+
+/* ---------- gambar ---------- */
+let hoverHari=null, dataAktif=null;
+
+const BLN_PENDEK=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+function tglHari(d,y){
+  const dt=new Date(Date.UTC(y,0,d));
+  return dt.getUTCDate()+" "+BLN_PENDEK[dt.getUTCMonth()];
+}
+
+function grafik(o){
+  const W=920,H=400,ML=48,MR=78,MT=16,MB=38,PW=W-ML-MR,PH=H-MT-MB;
+  let maks=Math.max(...o.atas,o.kum[o.tahunIni][o.potong],10);
+  maks=Math.ceil(maks/20)*20;
+  const X=d=>ML+(d-1)/364*PW, Y=v=>MT+PH-(v/maks)*PH;
+  const jalur=(a,n)=>{let s="";for(let d=1;d<=n;d++)s+=(d===1?"M":"L")+X(d).toFixed(1)+" "+Y(a[d]).toFixed(1);return s;};
+  let g="";
+  for(let i=0;i<=4;i++){const v=maks*i/4,y=Y(v);
+    g+=`<line class="${i?"grid":"zero"}" x1="${ML}" y1="${y}" x2="${ML+PW}" y2="${y}"/>`;
+    g+=`<text class="ax" x="${ML-10}" y="${y+3.5}" text-anchor="end">${Math.round(v)}</text>`;}
+  AWAL.forEach((d,i)=>{g+=`<line class="grid" x1="${X(d)}" y1="${MT}" x2="${X(d)}" y2="${MT+PH}" opacity=".5"/>`;
+    g+=`<text class="ax" x="${X(d)+4}" y="${MT+PH+16}">${BULAN[i]}</text>`;});
+  let p="";for(let d=1;d<=365;d++)p+=(d===1?"M":"L")+X(d).toFixed(1)+" "+Y(o.atas[d]).toFixed(1);
+  for(let d=365;d>=1;d--)p+="L"+X(d).toFixed(1)+" "+Y(o.bawah[d]).toFixed(1);
+  g+=`<path class="pita" d="${p}Z"/>`;
+  g+=`<path class="tengah" d="${jalur(o.tengah,365)}"/>`;
+  g+=`<text class="lab" x="${ML+PW+8}" y="${Y(o.tengah[365])+4}" fill="#4C565F">${o.labelDasar}</text>`;
+  g+=`<path class="kini" d="${jalur(o.kum[o.tahunIni],o.potong)}"/>`;
+  g+=`<circle class="titik" cx="${X(o.potong)}" cy="${Y(o.kini)}" r="4"/>`;
+  g+=`<text class="lab" x="${ML+PW+8}" y="${Y(o.kini)+5}" fill="#D64500">${o.tahunIni}</text>`;
+
+  /* penunjuk saat kursor digerakkan di atas grafik */
+  if(hoverHari){
+    const d=hoverHari, x=X(d);
+    g+=`<line class="garisBantu" x1="${x}" y1="${MT}" x2="${x}" y2="${MT+PH}"/>`;
+    if(d<=o.potong) g+=`<circle class="titik" cx="${x}" cy="${Y(o.kum[o.tahunIni][d])}" r="3.4"/>`;
+    g+=`<circle class="titik" cx="${x}" cy="${Y(o.tengah[d])}" r="2.6" fill="#4C565F"/>`;
+    const baris=[
+      tglHari(d,o.tahunIni),
+      o.tahunIni+": "+(d<=o.potong?o.kum[o.tahunIni][d]+" deteksi":"belum berjalan"),
+      "Biasanya: "+o.tengah[d].toFixed(0)+" deteksi",
+      "Kisaran: "+o.bawah[d].toFixed(0)+" sampai "+o.atas[d].toFixed(0)
+    ];
+    const lebar=Math.max(...baris.map(t=>t.length))*6.1+20;
+    const tinggi=baris.length*15+13;
+    let bx=x+12; if(bx+lebar>ML+PW) bx=x-12-lebar;
+    const by=MT+8;
+    g+=`<rect class="kotak" x="${bx}" y="${by}" width="${lebar.toFixed(0)}" height="${tinggi}" rx="2"/>`;
+    baris.forEach((t,i)=>{
+      g+=`<text class="${i?"ket":"ketJudul"}" x="${bx+10}" y="${by+20+i*15}">${t}</text>`;});
+  }
+
+  g+=`<rect class="sentuh" id="sentuh" x="${ML}" y="${MT}" width="${PW}" height="${PH}"/>`;
+  document.getElementById("grafik").innerHTML=g;
+  pasangPenunjuk();
+}
+
+function pasangPenunjuk(){
+  const el=document.getElementById("sentuh");
+  if(!el)return;
+  const pilih=cx=>{
+    const r=el.getBoundingClientRect();
+    if(!r.width)return;
+    const h=Math.round(1+((cx-r.left)/r.width)*364);
+    hoverHari=Math.min(365,Math.max(1,h));
+    grafik(dataAktif);
+  };
+  const lepas=()=>{hoverHari=null;grafik(dataAktif);};
+  el.addEventListener("mousemove",e=>pilih(e.clientX));
+  el.addEventListener("mouseleave",lepas);
+  el.addEventListener("touchstart",e=>{if(e.touches[0]){e.preventDefault();pilih(e.touches[0].clientX);}},{passive:false});
+  el.addEventListener("touchmove",e=>{if(e.touches[0]){e.preventDefault();pilih(e.touches[0].clientX);}},{passive:false});
+  el.addEventListener("touchend",lepas);
+}
+
+function tampil(o,sumber){
+  document.getElementById("stamp").textContent="Disegarkan "+tglID(o.detak)+" \u00b7 "+sumber;
+  if(o.basi>2)galat(`Data belum disegarkan sejak ${tglID(o.detak)} (${o.basi} hari lalu). `
+    +`Angka di bawah mungkin belum lengkap. Mohon cek proses penarikan data.`);
+  const st=document.getElementById("status");
+  st.className="status "+(o.tingkat==="aman"?"":o.tingkat);
+  document.getElementById("statusTag").textContent=o.tag;
+  document.getElementById("statusMsg").textContent=o.pesan;
+  document.getElementById("statusExtra").textContent=
+    o.h7>0?`Ada ${o.h7} deteksi dalam 7 hari terakhir.`
+          :"Tidak ada deteksi baru dalam 7 hari terakhir.";
+  document.getElementById("kTahun").textContent=o.kini;
+  document.getElementById("k30").textContent=o.h30;
+  document.getElementById("k7").textContent=o.h7;
+  document.getElementById("kNormal").textContent=o.biasa.toFixed(0);
+  document.getElementById("labNormal").textContent="Biasanya "+o.labelDasar;
+  document.getElementById("labTengah").textContent="Nilai tengah "+o.labelDasar;
+  document.getElementById("subGrafik").textContent=
+    `Garis oranye adalah tahun ini. Garis putus-putus adalah nilai tengah ${o.labelDasar}, `
+    +`dan area abu-abu adalah kisaran wajar tahun-tahun tersebut.`;
+  dataAktif=o;
+  hoverHari=null;
+  grafik(o);
+}
+
+function galat(pesan){
+  const el=document.getElementById("galat");
+  el.className="galat on";el.textContent=pesan;
+}
+
+async function mulai(){
+  if(SUMBER_CSV){
+    try{
+      const r=await fetch(SUMBER_CSV,{cache:"no-store"});
+      if(!r.ok)throw new Error("status "+r.status);
+      tampil(olah(bacaCSV(await r.text())),"langsung dari spreadsheet");
+      return;
+    }catch(e){
+      galat("Gagal mengambil data terbaru dari spreadsheet ("+e.message+"). Yang ditampilkan di bawah adalah data cadangan.");
+    }
+  }else{
+    galat("Alamat spreadsheet belum diisi. Yang ditampilkan di bawah adalah data cadangan.");
+  }
+  tampil(olah(bacaCSV(CADANGAN)),"data cadangan");
+}
+mulai();
+</script>
+</body>
+</html>
