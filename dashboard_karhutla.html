@@ -67,14 +67,17 @@
 
   .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-family:var(--mono);
     font-size:11px;color:var(--ink2);padding:10px 2px 4px}
-  .legend i{display:inline-block;width:20px;height:0;vertical-align:middle;margin-right:6px}
-  .l1{border-top:2.8px solid var(--api)} .l2{border-top:1.5px dashed var(--ink2)}
-  .l3{height:9px;background:var(--band);opacity:.2;border:0}
-  .l4{height:9px;background:var(--api);opacity:.8;border:0}
-  .l5{height:4px;background:var(--ink3);opacity:.45;border:0;width:14px}
+  /* Setiap penanda memakai selector .legend i.lN agar bobotnya sama dengan
+     aturan dasar di bawah. Kalau ditulis .lN saja, tinggi penanda tertimpa nol. */
+  .legend i{display:inline-block;width:20px;vertical-align:middle;margin-right:6px}
+  .legend i.l1{height:0;border-top:2.8px solid var(--api)}
+  .legend i.l2{height:0;border-top:1.5px dashed var(--ink2)}
+  .legend i.l3{height:9px;background:var(--band);opacity:.2}
+  .legend i.l4{height:9px;background:var(--api);opacity:.85}
+  .legend i.l5{height:4px;width:14px;background:var(--ink3);opacity:.45}
+  .legend i.l6{height:9px;background:var(--band);opacity:.5}
   .akhirPekan{fill:var(--ink3);opacity:.45}
   .batang{fill:var(--api);opacity:.85}
-  .l6{height:9px;background:var(--band);opacity:.5;border:0}
   .batangDasar{fill:var(--band);opacity:.5}
   .nowline{stroke:#2B6B72;stroke-width:1.1;stroke-dasharray:2 3}
 
