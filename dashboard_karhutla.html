@@ -108,17 +108,18 @@
   </div>
 
   <div class="kpi">
-    <div><span class="k">Tahun ini</span><span class="v" id="kTahun">...</span><span class="s">deteksi</span></div>
+    <div><span class="k">Musim ini</span><span class="v" id="kTahun">...</span><span class="s">deteksi</span></div>
     <div><span class="k">30 hari terakhir</span><span class="v" id="k30">...</span><span class="s">deteksi</span></div>
     <div><span class="k">7 hari terakhir</span><span class="v hot" id="k7">...</span><span class="s">deteksi</span></div>
     <div><span class="k" id="labNormal">Biasanya</span><span class="v" id="kNormal">...</span><span class="s">pada tanggal ini</span></div>
   </div>
 
-  <h2>Akumulasi titik api sepanjang tahun</h2>
-  <p class="sub" id="subGrafik">Garis oranye adalah tahun ini. Garis putus-putus adalah nilai
-     tengah tahun-tahun pembanding, dan area abu-abu adalah kisaran wajarnya.</p>
+  <h2>Akumulasi titik api, musim kebakaran</h2>
+  <p class="sub" id="subGrafik">Dihitung dari 1 Juni sampai 30 September. Garis oranye adalah
+     musim tahun ini. Garis putus-putus adalah nilai tengah tahun-tahun pembanding, dan area
+     abu-abu adalah kisaran wajarnya.</p>
   <div class="panel">
-    <svg id="grafik" viewBox="0 0 920 400" role="img" aria-label="Grafik akumulasi titik api tahun berjalan dibanding tiga tahun sebelumnya."></svg>
+    <svg id="grafik" viewBox="0 0 920 400" role="img" aria-label="Grafik akumulasi titik api musim berjalan dibanding tiga tahun sebelumnya."></svg>
     <div class="legend">
       <span><i class="l1"></i>Tahun ini</span>
       <span><i class="l2"></i><span id="labTengah">Nilai tengah</span></span>
@@ -128,8 +129,7 @@
   </div>
 
   <h2>Deteksi harian, musim kebakaran</h2>
-  <p class="sub" id="subHarian">Jumlah deteksi per hari sepanjang musim kebakaran, 1 Juni sampai
-     30 September, dibandingkan dengan rata-rata pada tanggal yang sama di tahun pembanding.
+  <p class="sub" id="subHarian">Jumlah deteksi per hari, 1 Juni sampai 30 September, dibandingkan dengan rata-rata pada tanggal yang sama di tahun pembanding.
      Kolom abu-abu muda menandai hari Sabtu dan Minggu.</p>
   <div class="panel">
     <svg id="grafikHarian" viewBox="0 0 920 250" role="img"
@@ -530,8 +530,20 @@ function bacaCSV(teks){
   });
 }
 
-const kumulatif=m=>{let t=0;const a=new Array(366).fill(0);
-  for(let d=1;d<=365;d++){t+=(m[d]||0);a[d]=t;}return a;};
+/* Semua perhitungan musim memakai jarak hari dari 1 Juni, bukan hari ke-berapa
+   dalam setahun, supaya tahun kabisat tetap sejajar. */
+const offsetMusim=s=>{
+  const [y,m,d]=s.split("-").map(Number);
+  return Math.round((Date.UTC(y,m-1,d)-Date.UTC(y,MUSIM_MULAI[0],MUSIM_MULAI[1]))/864e5);
+};
+const PANJANG_MUSIM=Math.round(
+  (Date.UTC(2001,MUSIM_AKHIR[0],MUSIM_AKHIR[1])-Date.UTC(2001,MUSIM_MULAI[0],MUSIM_MULAI[1]))/864e5)+1;
+const tglOff=(off,y)=>{
+  const dt=new Date(Date.UTC(y,MUSIM_MULAI[0],MUSIM_MULAI[1]+off));
+  return dt.getUTCDate()+" "+BLN_PENDEK[dt.getUTCMonth()];
+};
+const hariOff=(off,y)=>new Date(Date.UTC(y,MUSIM_MULAI[0],MUSIM_MULAI[1]+off)).getUTCDay();
+const kumulatif=a=>{let t=0;return a.map(v=>t+=v);};
 const persentil=(arr,p)=>{
   const s=[...arr].sort((a,b)=>a-b),i=(s.length-1)*p/100,lo=Math.floor(i),hi=Math.ceil(i);
   return lo===hi?s[lo]:s[lo]+(s[hi]-s[lo])*(i-lo);
@@ -578,33 +590,46 @@ function olah(rows){
   if(!dasar.length)throw new Error("tidak ada tahun pembanding pada data");
   const labelDasar=dasar[0]+"\u2013"+dasar[dasar.length-1];
 
-  /* Rata-rata deteksi pada tanggal kalender yang sama sepanjang tahun pembanding. */
-  const rerataHarian=new Array(366).fill(0);
-  for(let d=1;d<=365;d++)
-    rerataHarian[d]=dasar.reduce((t,y)=>t+((harian[y]||{})[d]||0),0)/dasar.length;
-  const kum={};[...dasar,tahunIni].forEach(y=>kum[y]=kumulatif(harian[y]||{}));
+  /* Deteksi harian di dalam musim, disusun per jarak hari dari 1 Juni. */
+  const musim={};[...dasar,tahunIni].forEach(y=>musim[y]=new Array(PANJANG_MUSIM).fill(0));
+  api.forEach(r=>{
+    const y=+r.Tanggal.slice(0,4);
+    if(!musim[y])return;
+    const off=offsetMusim(r.Tanggal);
+    if(off>=0&&off<PANJANG_MUSIM)musim[y][off]++;
+  });
+  const rerataHarian=musim[dasar[0]].map((_,i)=>
+    dasar.reduce((t,y)=>t+musim[y][i],0)/dasar.length);
+  const kum={};[...dasar,tahunIni].forEach(y=>kum[y]=kumulatif(musim[y]));
+
+  /* Batas kanan kurva tahun berjalan. Bernilai -1 kalau musim belum mulai. */
+  const potongOff=Math.max(-1,Math.min(PANJANG_MUSIM-1,
+    offsetMusim(skrg.toISOString().slice(0,10))));
 
   const tengah=[],bawah=[],atas=[];
-  for(let d=0;d<=365;d++){
-    const v=dasar.map(y=>kum[y][d]);
-    tengah[d]=persentil(v,50);bawah[d]=persentil(v,10);atas[d]=persentil(v,90);
+  for(let i=0;i<PANJANG_MUSIM;i++){
+    const v=dasar.map(y=>kum[y][i]);
+    tengah[i]=persentil(v,50);bawah[i]=persentil(v,10);atas[i]=persentil(v,90);
   }
-  const nilai=dasar.map(y=>kum[y][potong]);
-  const kini=kum[tahunIni][potong];
+  const nilai=dasar.map(y=>potongOff>=0?kum[y][potongOff]:0);
+  const kini=potongOff>=0?kum[tahunIni][potongOff]:0;
   const p75=persentil(nilai,75),p90=persentil(nilai,90);
 
+  const p10=persentil(nilai,10);
   let tingkat="aman",tag="Normal",
-      pesan=`Jumlah titik api ${tahunIni} masih dalam kisaran biasa dibanding ${labelDasar}.`;
+      pesan=`Jumlah titik api musim ${tahunIni} masih dalam kisaran biasa dibanding ${labelDasar}.`;
+  if(kini<p10){
+    pesan=`Titik api musim ${tahunIni} lebih sedikit dari kebanyakan tahun sebelumnya pada tanggal yang sama.`;}
   if(kini>p90){tingkat="awas";tag="Awas";
-    pesan=`Titik api ${tahunIni} melebihi hampir semua tahun sebelumnya pada tanggal yang sama.`;}
+    pesan=`Titik api musim ${tahunIni} melebihi hampir semua tahun sebelumnya pada tanggal yang sama.`;}
   else if(kini>p75){tingkat="siaga";tag="Waspada";
-    pesan=`Titik api ${tahunIni} lebih banyak dari kebanyakan tahun sebelumnya pada tanggal yang sama.`;}
+    pesan=`Titik api musim ${tahunIni} lebih banyak dari kebanyakan tahun sebelumnya pada tanggal yang sama.`;}
 
   const dlm=n=>api.filter(r=>+r.Tanggal.slice(0,4)===tahunIni&&doyDari(r.Tanggal)>potong-n).length;
 
 
-  return{tahunIni,akhir,detak,basi,potong,kum,tengah,bawah,atas,kini,tag,tingkat,pesan,dasar,labelDasar,dibuang,
-    biasa:persentil(nilai,50),h30:dlm(30),h7:dlm(7),harianKini:(harian[tahunIni]||{}),rerataHarian};
+  return{tahunIni,akhir,detak,basi,potong,potongOff,kum,musim,tengah,bawah,atas,kini,tag,tingkat,pesan,
+    dasar,labelDasar,dibuang,biasa:persentil(nilai,50),h30:dlm(30),h7:dlm(7),rerataHarian};
 }
 
 /* ---------- gambar ---------- */
@@ -616,46 +641,59 @@ function tglHari(d,y){
   return dt.getUTCDate()+" "+BLN_PENDEK[dt.getUTCMonth()];
 }
 
+function tikMusim(y){
+  const t=[];
+  for(let i=0;i<PANJANG_MUSIM;i++){
+    const dt=new Date(Date.UTC(y,MUSIM_MULAI[0],MUSIM_MULAI[1]+i));
+    if(dt.getUTCDate()===1||i===0)t.push([i,BULAN[dt.getUTCMonth()]]);
+  }
+  return t;
+}
+
 function grafik(o){
   const W=920,H=400,ML=48,MR=78,MT=16,MB=38,PW=W-ML-MR,PH=H-MT-MB;
-  let maks=Math.max(...o.atas,o.kum[o.tahunIni][o.potong],10);
+  const N=PANJANG_MUSIM;
+  let maks=Math.max(...o.atas,o.kini,10);
   maks=Math.ceil(maks/20)*20;
-  const X=d=>ML+(d-1)/364*PW, Y=v=>MT+PH-(v/maks)*PH;
-  const jalur=(a,n)=>{let s="";for(let d=1;d<=n;d++)s+=(d===1?"M":"L")+X(d).toFixed(1)+" "+Y(a[d]).toFixed(1);return s;};
+  const X=i=>ML+i/(N-1)*PW, Y=v=>MT+PH-(v/maks)*PH;
+  const jalur=(a,n)=>{let s="";for(let i=0;i<=n;i++)s+=(i?"L":"M")+X(i).toFixed(1)+" "+Y(a[i]).toFixed(1);return s;};
   let g="";
   for(let i=0;i<=4;i++){const v=maks*i/4,y=Y(v);
     g+=`<line class="${i?"grid":"zero"}" x1="${ML}" y1="${y}" x2="${ML+PW}" y2="${y}"/>`;
     g+=`<text class="ax" x="${ML-10}" y="${y+3.5}" text-anchor="end">${Math.round(v)}</text>`;}
-  AWAL.forEach((d,i)=>{g+=`<line class="grid" x1="${X(d)}" y1="${MT}" x2="${X(d)}" y2="${MT+PH}" opacity=".5"/>`;
-    g+=`<text class="ax" x="${X(d)+4}" y="${MT+PH+16}">${BULAN[i]}</text>`;});
-  let p="";for(let d=1;d<=365;d++)p+=(d===1?"M":"L")+X(d).toFixed(1)+" "+Y(o.atas[d]).toFixed(1);
-  for(let d=365;d>=1;d--)p+="L"+X(d).toFixed(1)+" "+Y(o.bawah[d]).toFixed(1);
+  tikMusim(o.tahunIni).forEach(([i,nm])=>{
+    g+=`<line class="grid" x1="${X(i).toFixed(1)}" y1="${MT}" x2="${X(i).toFixed(1)}" y2="${MT+PH}" opacity=".5"/>`;
+    g+=`<text class="ax" x="${(X(i)+4).toFixed(1)}" y="${MT+PH+16}">${nm}</text>`;});
+  let p="";for(let i=0;i<N;i++)p+=(i?"L":"M")+X(i).toFixed(1)+" "+Y(o.atas[i]).toFixed(1);
+  for(let i=N-1;i>=0;i--)p+="L"+X(i).toFixed(1)+" "+Y(o.bawah[i]).toFixed(1);
   g+=`<path class="pita" d="${p}Z"/>`;
-  g+=`<path class="tengah" d="${jalur(o.tengah,365)}"/>`;
-  g+=`<text class="lab" x="${ML+PW+8}" y="${Y(o.tengah[365])+4}" fill="#4C565F">${o.labelDasar}</text>`;
-  g+=`<path class="kini" d="${jalur(o.kum[o.tahunIni],o.potong)}"/>`;
-  g+=`<circle class="titik" cx="${X(o.potong)}" cy="${Y(o.kini)}" r="4"/>`;
-  g+=`<text class="lab" x="${ML+PW+8}" y="${Y(o.kini)+5}" fill="#D64500">${o.tahunIni}</text>`;
+  g+=`<path class="tengah" d="${jalur(o.tengah,N-1)}"/>`;
+  g+=`<text class="lab" x="${ML+PW+8}" y="${Y(o.tengah[N-1])+4}" fill="#4C565F">${o.labelDasar}</text>`;
+  if(o.potongOff>=0){
+    g+=`<path class="kini" d="${jalur(o.kum[o.tahunIni],o.potongOff)}"/>`;
+    g+=`<circle class="titik" cx="${X(o.potongOff).toFixed(1)}" cy="${Y(o.kini).toFixed(1)}" r="4"/>`;
+    g+=`<text class="lab" x="${ML+PW+8}" y="${Y(o.kini)+5}" fill="#D64500">${o.tahunIni}</text>`;
+  }
 
   /* penunjuk saat kursor digerakkan di atas grafik */
-  if(hoverHari){
-    const d=hoverHari, x=X(d);
-    g+=`<line class="garisBantu" x1="${x}" y1="${MT}" x2="${x}" y2="${MT+PH}"/>`;
-    if(d<=o.potong) g+=`<circle class="titik" cx="${x}" cy="${Y(o.kum[o.tahunIni][d])}" r="3.4"/>`;
-    g+=`<circle class="titik" cx="${x}" cy="${Y(o.tengah[d])}" r="2.6" fill="#4C565F"/>`;
+  if(hoverHari!==null&&hoverHari>=0&&hoverHari<N){
+    const i=hoverHari, x=X(i), tampak=i<=o.potongOff;
+    g+=`<line class="garisBantu" x1="${x.toFixed(1)}" y1="${MT}" x2="${x.toFixed(1)}" y2="${MT+PH}"/>`;
+    if(tampak) g+=`<circle class="titik" cx="${x.toFixed(1)}" cy="${Y(o.kum[o.tahunIni][i]).toFixed(1)}" r="3.4"/>`;
+    g+=`<circle class="titik" cx="${x.toFixed(1)}" cy="${Y(o.tengah[i]).toFixed(1)}" r="2.6" fill="#4C565F"/>`;
     const baris=[
-      tglHari(d,o.tahunIni),
-      o.tahunIni+": "+(d<=o.potong?o.kum[o.tahunIni][d]+" deteksi":"belum berjalan"),
-      "Biasanya: "+o.tengah[d].toFixed(0)+" deteksi",
-      "Kisaran: "+o.bawah[d].toFixed(0)+" sampai "+o.atas[d].toFixed(0)
+      tglOff(i,o.tahunIni),
+      o.tahunIni+": "+(tampak?o.kum[o.tahunIni][i]+" deteksi":"belum berjalan"),
+      "Biasanya: "+o.tengah[i].toFixed(0)+" deteksi",
+      "Kisaran: "+o.bawah[i].toFixed(0)+" sampai "+o.atas[i].toFixed(0)
     ];
     const lebar=Math.max(...baris.map(t=>t.length))*6.1+20;
     const tinggi=baris.length*15+13;
     let bx=x+12; if(bx+lebar>ML+PW) bx=x-12-lebar;
     const by=MT+8;
-    g+=`<rect class="kotak" x="${bx}" y="${by}" width="${lebar.toFixed(0)}" height="${tinggi}" rx="2"/>`;
-    baris.forEach((t,i)=>{
-      g+=`<text class="${i?"ket":"ketJudul"}" x="${bx+10}" y="${by+20+i*15}">${t}</text>`;});
+    g+=`<rect class="kotak" x="${bx.toFixed(1)}" y="${by}" width="${lebar.toFixed(0)}" height="${tinggi}" rx="2"/>`;
+    baris.forEach((t,k)=>{
+      g+=`<text class="${k?"ket":"ketJudul"}" x="${(bx+10).toFixed(1)}" y="${by+20+k*15}">${t}</text>`;});
   }
 
   g+=`<rect class="sentuh" id="sentuh" x="${ML}" y="${MT}" width="${PW}" height="${PH}"/>`;
@@ -669,8 +707,8 @@ function pasangPenunjuk(){
   const pilih=cx=>{
     const r=el.getBoundingClientRect();
     if(!r.width)return;
-    const h=Math.round(1+((cx-r.left)/r.width)*364);
-    hoverHari=Math.min(365,Math.max(1,h));
+    const h=Math.round(((cx-r.left)/r.width)*(PANJANG_MUSIM-1));
+    hoverHari=Math.min(PANJANG_MUSIM-1,Math.max(0,h));
     grafik(dataAktif);
   };
   const lepas=()=>{hoverHari=null;grafik(dataAktif);};
@@ -688,17 +726,13 @@ const doyDariBulan=(y,b)=>Math.floor((Date.UTC(y,b[0],b[1])-Date.UTC(y,0,1))/864
 
 function grafikHarian(o){
   const W=920,H=250,ML=48,MR=16,MT=14,MB=46,PW=W-ML-MR,PH=H-MT-MB;
-  const mulai=doyDariBulan(o.tahunIni,MUSIM_MULAI);
-  const habis=doyDariBulan(o.tahunIni,MUSIM_AKHIR);
-  const jml=habis-mulai+1;
-  const slot=PW/jml;
+  const N=PANJANG_MUSIM, slot=PW/N;
   const X=i=>ML+i*slot;
-  const nilai=i=>(mulai+i<=o.potong?(o.harianKini[mulai+i]||0):0);
-  const dasar=i=>o.rerataHarian[mulai+i]||0;
-  let maks=0; for(let i=0;i<jml;i++) maks=Math.max(maks,nilai(i),dasar(i));
+  const nilai=i=>(i<=o.potongOff?o.musim[o.tahunIni][i]:0);
+  const dasar=i=>o.rerataHarian[i]||0;
+  let maks=0; for(let i=0;i<N;i++) maks=Math.max(maks,nilai(i),dasar(i));
   maks=Math.max(4,Math.ceil(maks/2)*2);
   const Y=v=>MT+PH-(v/maks)*PH;
-  const dow=d=>new Date(Date.UTC(o.tahunIni,0,d)).getUTCDay();
 
   let g="";
   const langkah=Math.max(1,Math.round(maks/4));
@@ -707,24 +741,38 @@ function grafikHarian(o){
     g+=`<line class="${v?"grid":"zero"}" x1="${ML}" y1="${y}" x2="${ML+PW}" y2="${y}"/>`;
     g+=`<text class="ax" x="${ML-10}" y="${y+3.5}" text-anchor="end">${v}</text>`;
   }
-  for(let i=0;i<jml;i+=14){
-    g+=`<text class="ax" x="${(X(i)+slot/2).toFixed(1)}" y="${MT+PH+21}" text-anchor="middle">${tglHari(mulai+i,o.tahunIni)}</text>`;
-  }
+  tikMusim(o.tahunIni).forEach(([i,nm])=>{
+    g+=`<text class="ax" x="${(X(i)+slot/2).toFixed(1)}" y="${MT+PH+21}" text-anchor="middle">${nm}</text>`;});
+
   const wD=Math.max(2,slot*0.86), wK=Math.max(1.6,slot*0.46);
-  for(let i=0;i<jml;i++){
+  for(let i=0;i<N;i++){
     const a=dasar(i); if(!a)continue;
     g+=`<rect class="batangDasar" x="${(X(i)+(slot-wD)/2).toFixed(1)}" y="${Y(a).toFixed(1)}" width="${wD.toFixed(2)}" height="${(MT+PH-Y(a)).toFixed(1)}"/>`;
   }
-  for(let i=0;i<jml;i++){
+  for(let i=0;i<N;i++){
     const v=nilai(i); if(!v)continue;
     g+=`<rect class="batang" x="${(X(i)+(slot-wK)/2).toFixed(1)}" y="${Y(v).toFixed(1)}" width="${wK.toFixed(2)}" height="${(MT+PH-Y(v)).toFixed(1)}"/>`;
   }
 
-  if(hoverHarian!==null&&hoverHarian>=0&&hoverHarian<jml){
-    const i=hoverHarian, d=mulai+i, v=nilai(i), x=X(i)+slot/2;
+  /* Penanda Sabtu dan Minggu diletakkan di bawah sumbu, di luar area batang,
+     supaya tidak tertukar dengan batang rata-rata yang juga berwarna abu-abu. */
+  for(let i=0;i<N;i++){
+    const h=hariOff(i,o.tahunIni);
+    if(h===0||h===6)
+      g+=`<rect class="akhirPekan" x="${X(i).toFixed(1)}" y="${MT+PH+3}" width="${slot.toFixed(2)}" height="4"/>`;
+  }
+
+  if(o.potongOff>=0&&o.potongOff<N-1){
+    const xk=X(o.potongOff+1);
+    g+=`<line class="nowline" x1="${xk.toFixed(1)}" y1="${MT}" x2="${xk.toFixed(1)}" y2="${MT+PH}"/>`;
+    g+=`<text class="ax" x="${(xk+5).toFixed(1)}" y="${MT+10}" fill="#2B6B72">data sampai sini</text>`;
+  }
+
+  if(hoverHarian!==null&&hoverHarian>=0&&hoverHarian<N){
+    const i=hoverHarian, d=hariOff(i,o.tahunIni), x=X(i)+slot/2;
     g+=`<line class="garisBantu" x1="${x.toFixed(1)}" y1="${MT}" x2="${x.toFixed(1)}" y2="${MT+PH}"/>`;
-    const baris=[tglHari(d,o.tahunIni)+" ("+HARI[dow(d)]+(dow(d)===0||dow(d)===6?", akhir pekan":"")+")",
-                 o.tahunIni+": "+(d<=o.potong?v+" deteksi":"belum berjalan"),
+    const baris=[tglOff(i,o.tahunIni)+" ("+HARI[d]+(d===0||d===6?", akhir pekan":"")+")",
+                 o.tahunIni+": "+(i<=o.potongOff?nilai(i)+" deteksi":"belum berjalan"),
                  "Rata-rata: "+dasar(i).toFixed(1)];
     const lebar=Math.max(...baris.map(t=>t.length))*6.1+20, tinggi=baris.length*15+13;
     let bx=x+12; if(bx+lebar>ML+PW) bx=x-12-lebar;
@@ -733,26 +781,13 @@ function grafikHarian(o){
       g+=`<text class="${k?"ket":"ketJudul"}" x="${(bx+10).toFixed(1)}" y="${MT+18+k*15}">${t}</text>`;});
   }
 
-  /* Penanda Sabtu dan Minggu diletakkan di bawah sumbu, di luar area batang,
-     supaya tidak tertukar dengan batang rata-rata yang juga berwarna abu-abu. */
-  for(let i=0;i<jml;i++){
-    const h=dow(mulai+i);
-    if(h===0||h===6)
-      g+=`<rect class="akhirPekan" x="${X(i).toFixed(1)}" y="${MT+PH+3}" width="${slot.toFixed(2)}" height="4"/>`;
-  }
-
-  if(o.potong>=mulai&&o.potong<habis){
-    const xk=X(o.potong-mulai+1);
-    g+=`<line class="nowline" x1="${xk.toFixed(1)}" y1="${MT}" x2="${xk.toFixed(1)}" y2="${MT+PH}"/>`;
-    g+=`<text class="ax" x="${(xk+5).toFixed(1)}" y="${MT+10}" fill="#2B6B72">data sampai sini</text>`;
-  }
   g+=`<rect class="sentuh" id="sentuhHarian" x="${ML}" y="${MT}" width="${PW}" height="${PH}"/>`;
   document.getElementById("grafikHarian").innerHTML=g;
 
   const el=document.getElementById("sentuhHarian");
   const pilih=cx=>{
     const r=el.getBoundingClientRect(); if(!r.width)return;
-    hoverHarian=Math.floor(((cx-r.left)/r.width)*jml);
+    hoverHarian=Math.floor(((cx-r.left)/r.width)*N);
     grafikHarian(dataAktif);
   };
   const lepas=()=>{hoverHarian=null;grafikHarian(dataAktif);};
@@ -781,8 +816,9 @@ function tampil(o,sumber){
   document.getElementById("labNormal").textContent="Biasanya "+o.labelDasar;
   document.getElementById("labTengah").textContent="Nilai tengah "+o.labelDasar;
   document.getElementById("subGrafik").textContent=
-    `Garis oranye adalah tahun ini. Garis putus-putus adalah nilai tengah ${o.labelDasar}, `
-    +`dan area abu-abu adalah kisaran wajar tahun-tahun tersebut.`;
+    `Dihitung dari 1 Juni sampai 30 September. Garis oranye adalah musim tahun ini. `
+    +`Garis putus-putus adalah nilai tengah ${o.labelDasar}, dan area abu-abu adalah `
+    +`kisaran wajar tahun-tahun tersebut.`;
   dataAktif=o;
   hoverHari=null;
   hoverHarian=null;
